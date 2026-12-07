@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://antifraud.local/schemas/antifraud.events.v1.schema.json",
+  "title": "PurchaseEvent",
+  "description": "Event published to the antifraud.events Kafka topic.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "purchase_id",
+    "customer_id",
+    "merchant_id",
+    "timestamp"
+  ],
+  "properties": {
+    "purchase_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier of the purchase."
+    },
+    "customer_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier of the customer."
+    },
+    "merchant_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier of the merchant."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 timestamp of when the purchase occurred."
+    }
+  }
+}

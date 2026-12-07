@@ -1,0 +1,12 @@
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Docker / Local volumes
+data/
+*.log
+
+# Environment
+.env
+.env.local

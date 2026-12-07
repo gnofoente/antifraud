@@ -1,0 +1,52 @@
+services:
+  kafka:
+    image: apache/kafka-native:3.9.0
+    container_name: antifraud-kafka
+    restart: unless-stopped
+    ports:
+      - "9094:9094"
+    env_file:
+      - ./kafka/kafka.env
+    volumes:
+      - ./data/kafka:/var/lib/kafka/data
+    networks:
+      - antifraud-net
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "9092"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
+
+  kafka-init:
+    image: deviceinsight/kafkactl:latest
+    container_name: antifraud-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - antifraud-net
+    environment:
+      CONTEXTS_DEFAULT_BROKERS: kafka:9092
+    volumes:
+      - ./kafka/init-topics.sh:/init-topics.sh:ro
+    entrypoint: ["/bin/sh", "/init-topics.sh"]
+    restart: "no"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+
+networks:
+  antifraud-net:
+    name: antifraud-net
+    driver: bridge
