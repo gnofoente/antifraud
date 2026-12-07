@@ -103,6 +103,17 @@ services:
         limits:
           cpus: "0.25"
           memory: 64M
+  worker:
+    build:
+      context: .
+      dockerfile: cmd/worker/Dockerfile
+    networks:
+      - antifraud-net
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
 
 networks:
   antifraud-net:
