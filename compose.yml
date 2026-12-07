@@ -83,6 +83,27 @@ services:
           cpus: "0.10"
           memory: 32M
 
+  postgres-migrate:
+    image: migrate/migrate:latest
+    container_name: antifraud-postgres-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - antifraud-net
+    volumes:
+      - ./migrations:/migrations:ro
+    command:
+      - "-path=/migrations"
+      - "-database=postgres://antifraud:antifraud@postgres:5432/antifraud?sslmode=disable"
+      - "up"
+    restart: "no"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+
 networks:
   antifraud-net:
     name: antifraud-net
