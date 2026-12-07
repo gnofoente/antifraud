@@ -46,6 +46,43 @@ services:
           cpus: "0.25"
           memory: 64M
 
+  postgres:
+    image: postgres:17-alpine
+    container_name: antifraud-postgres
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    env_file:
+      - ./postgres/postgres.env
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=32MB"
+      - "-c"
+      - "work_mem=2MB"
+      - "-c"
+      - "maintenance_work_mem=16MB"
+      - "-c"
+      - "max_connections=20"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks:
+      - antifraud-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U antifraud -d antifraud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+        reservations:
+          cpus: "0.10"
+          memory: 32M
+
 networks:
   antifraud-net:
     name: antifraud-net
