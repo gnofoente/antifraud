@@ -139,11 +139,16 @@ services:
       - antifraud-net
     environment:
       KAFKA_BROKERS: kafka:9092
+      DATABASE_URL: postgres://antifraud:antifraud@postgres:5432/antifraud?sslmode=disable
       PORT: "8080"
     depends_on:
       kafka:
         condition: service_healthy
       kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      postgres-migrate:
         condition: service_completed_successfully
     restart: unless-stopped
     deploy:
