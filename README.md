@@ -14,7 +14,10 @@ Containerized distributed system simulation built with minimal CPU, memory, and 
   - **Host access**: `localhost:5433`
   - **Config & persistence**: `postgres/postgres.env`, persisted in `./data/postgres` (`0.50` CPU, `128 MiB` RAM limit)
 - **`postgres-migrate` (`antifraud-postgres-migrate`)**: One-shot `migrate/migrate:latest` container applying `migrations/*.sql`.
-- **`worker`**: Go consumer (`cmd/worker/`) reading `antifraud.events` in the `antifraud-worker` consumer group.
+- **`worker`**: Go consumer (`cmd/worker/`) reading `antifraud.events` in the `antifraud-worker` consumer group and persisting idempotently to Postgres (`0.25` CPU, `64 MiB` RAM limit).
+- **`server`**: Go HTTP server (`cmd/server/`) on `localhost:8080` (`0.25` CPU, `64 MiB` RAM limit):
+  - `POST /purchases` — validates `PurchaseEvent` and publishes to `antifraud.events` (`202 Accepted`)
+  - `GET /purchases/ranking` — returns top 100 `customer_id`s by purchase count in the last hour
 
 ## Event Contract
 
@@ -27,46 +30,81 @@ Defined in `schemas/antifraud.events.v1.schema.json` and `internal/events/purcha
 
 ## Usage
 
-Build and start the stack:
+### 1. Start the stack
 
 ```bash
 docker compose up -d --build
 ```
 
-Check container status, resource usage, and worker logs:
+Check container status and resource usage:
 
 ```bash
 docker compose ps
 docker stats --no-stream
+```
+
+### 2. Smoke-test the API
+
+Send a purchase (`202 Accepted`):
+
+```bash
+curl -i -X POST http://localhost:8080/purchases \
+  -H 'Content-Type: application/json' \
+  -d '{"purchase_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","customer_id":"22222222-2222-4222-8222-222222222222","merchant_id":"33333333-3333-4333-8333-333333333333","timestamp":"2026-12-16T17:00:00Z"}'
+```
+
+Query the last-hour top 100 customer ranking:
+
+```bash
+curl -s http://localhost:8080/purchases/ranking
+```
+
+### 3. Run Locust load tests
+
+Install Locust (once):
+
+```bash
+brew install locust
+```
+
+Start Locust against `http://localhost:8080` (`5:1` write/read ratio, `1` req/s per user via `constant_pacing(1)`):
+
+```bash
+locust -f loadtest/locustfile.py --host http://localhost:8080
+```
+
+Open `http://localhost:8089` to configure users and start the test, or run headless (e.g. 10 users for 30s):
+
+```bash
+locust -f loadtest/locustfile.py --host http://localhost:8080 --headless -u 10 -r 5 -t 30s
+```
+
+Monitor container CPU, RAM, and I/O while load testing:
+
+```bash
+docker stats
+```
+
+### 4. Inspect Kafka, Postgres, and Tests
+
+```bash
+# Watch worker logs
 docker compose logs -f worker
-```
 
-Produce a test `PurchaseEvent` (using local `kafkactl`):
-
-```bash
+# Consume persisted Kafka events
 export CONTEXTS_DEFAULT_BROKERS=localhost:9094
-echo '{"purchase_id":"11111111-1111-4111-8111-111111111111","customer_id":"22222222-2222-4222-8222-222222222222","merchant_id":"33333333-3333-4333-8333-333333333333","timestamp":"2026-12-07T23:00:00Z"}' | kafkactl produce antifraud.events
-```
-
-Consume persisted events from the beginning:
-
-```bash
 kafkactl consume antifraud.events --from-beginning --exit
-```
 
-Inspect PostgreSQL:
+# Connect to PostgreSQL
+docker exec -it antifraud-postgres psql -U antifraud -d antifraud
 
-```bash
-docker exec -it antifraud-postgres psql -U antifraud -d antifraud -c "\d purchases"
-```
-
-Run Go tests:
-
-```bash
+# Run Go unit tests
 go test ./...
 ```
 
-Stop the stack (keeps persisted Kafka and Postgres data in `./data/`):
+### 5. Stop the stack
+
+Stops all containers while keeping persisted Kafka and Postgres data in `./data/`:
 
 ```bash
 docker compose down
