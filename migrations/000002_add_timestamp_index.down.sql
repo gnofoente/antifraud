@@ -1,0 +1,1 @@
+DROP INDEX idx_purchases_timestamp;

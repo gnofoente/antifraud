@@ -1,0 +1,1 @@
+CREATE INDEX idx_purchases_timestamp ON purchases (timestamp);

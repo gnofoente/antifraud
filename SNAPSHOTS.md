@@ -1,19 +1,25 @@
 # Docker Stats Snapshots
 
-## 2026-12-17 10:36 — 500 Users, 503 RPS
+## 2026-12-22 09:31 — Phase 0 (No Timestamp Index, Locust CSV)
 
-| Container | CPU % | Mem Usage / Limit | Mem % | Net I/O | Block I/O | PIDS |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `antifraud-server-1` | 3.79% | 48.9MiB / 64MiB | 76.40% | 140MB / 189MB | 13.8MB / 0B | 9 |
-| `antifraud-worker-1` | 0.59% | 30.43MiB / 64MiB | 47.54% | 32.6MB / 35.7MB | 12.8MB / 0B | 8 |
-| `antifraud-postgres` | 49.70% | 32.75MiB / 128MiB | 25.59% | 21.6MB / 81.8MB | 1.09MB / 12.3kB | 11 |
-| `antifraud-kafka` | 30.35% | 160.3MiB / 256MiB | 62.61% | 42.3MB / 30.7MB | 249MB / 66.4MB | 72 |
+### Locust Stats
 
-## 2026-12-21 11:47 — Phase 1 - 600 Users, 243.1 RPS
+**Total RPS:** 199.5 | **Failures:** 0 (0.00%)
 
-| Container | CPU % | Mem Usage / Limit | Mem % | Net I/O | Block I/O | PIDS |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `antifraud-server-1` | 3.92% | 36.75MiB / 64MiB | 57.42% | 53.9MB / 73.4MB | 13.9MB / 184kB | 10 |
-| `antifraud-worker-1` | 0.78% | 32.58MiB / 64MiB | 50.91% | 10.8MB / 5.14MB | 13MB / 0B | 8 |
-| `antifraud-postgres` | 49.33% | 50.95MiB / 128MiB | 39.81% | 4.02MB / 28.4MB | 47.1MB / 5.01MB | 11 |
-| `antifraud-kafka` | 26.96% | 75.14MiB / 256MiB | 29.35% | 16.2MB / 13.7MB | 400MB / 121MB | 72 |
+| Method | Endpoint | Requests | Failures | RPS | Avg (ms) | p95 (ms) | p99 (ms) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| POST | `/purchases` | 7348 | 0 | 167.9 | 16.0 | 39 | 61 |
+| GET | `/purchases/ranking` | 1384 | 0 | 31.6 | 4862.2 | 7500 | 7600 |
+| - | `Aggregated` | 8732 | 0 | 199.5 | 784.1 | 7200 | 7500 |
+
+## 2026-12-22 09:35 — Phase 1 (Timestamp Index, Locust CSV)
+
+### Locust Stats
+
+**Total RPS:** 307.5 | **Failures:** 0 (0.00%) | **DB Size:** ~246,490 records (estimated)
+
+| Method | Endpoint | Requests | Failures | RPS | Avg (ms) | p95 (ms) | p99 (ms) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| POST | `/purchases` | 12318 | 0 | 258.3 | 18.7 | 48 | 67 |
+| GET | `/purchases/ranking` | 2345 | 0 | 49.2 | 1682.5 | 2500 | 2600 |
+| - | `Aggregated` | 14663 | 0 | 307.5 | 284.8 | 2100 | 2500 |

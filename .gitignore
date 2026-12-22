@@ -10,3 +10,8 @@ data/
 # Environment
 .env
 .env.local
+
+# Python / Locust artifacts
+__pycache__/
+*.pyc
+Locust_*.csv
