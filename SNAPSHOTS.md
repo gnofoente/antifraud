@@ -16,7 +16,7 @@
 
 ### Locust Stats
 
-**Total RPS:** 307.5 | **Failures:** 0 (0.00%) | **DB Size:** ~246,490 records (estimated)
+**Total RPS:** 307.5 | **Failures:** 0 (0.00%)
 
 | Method | Endpoint | Requests | Failures | RPS | Avg (ms) | p95 (ms) | p99 (ms) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -36,14 +36,38 @@
 | GET | `/purchases/ranking` | 2422 | 0 | 79.8 | 114.1 | 240 | 330 |
 | - | `Aggregated` | 14478 | 0 | 477.2 | 80.2 | 140 | 270 |
 
-## 2026-12-23 06:54 — Phase 1b (Covering Index, 750 Users / 562.7 RPS Peak, Locust CSV)
+## 2026-12-23 06:54 — Phase 1b (Covering Index, Locust CSV)
 
 ### Locust Stats
 
-**Users:** 750 | **Peak RPS:** 562.7 (Run Avg: 533.6) | **Failures:** 0 (0.00%)
+**Total RPS:** 533.6 | **Failures:** 0 (0.00%)
 
 | Method | Endpoint | Requests | Failures | RPS | Avg (ms) | p95 (ms) | p99 (ms) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | POST | `/purchases` | 11013 | 0 | 456.7 | 31.0 | 85 | 120 |
 | GET | `/purchases/ranking` | 1854 | 0 | 76.9 | 2146.2 | 3500 | 3700 |
 | - | `Aggregated` | 12867 | 0 | 533.6 | 335.8 | 2900 | 3500 |
+
+## 2026-12-27 07:43 — Phase 3a (Redis 30s Cache-Aside, Locust CSV)
+
+### Locust Stats
+
+**Total RPS:** 721.9 | **Failures:** 0 (0.00%)
+
+| Method | Endpoint | Requests | Failures | RPS | Avg (ms) | p95 (ms) | p99 (ms) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| POST | `/purchases` | 40400 | 0 | 600.7 | 84.0 | 130 | 150 |
+| GET | `/purchases/ranking` | 8150 | 0 | 121.2 | 56.8 | 83 | 110 |
+| - | `Aggregated` | 48550 | 0 | 721.9 | 79.4 | 130 | 150 |
+
+## 2026-12-27 07:50 — Phase 3a (Redis 30s Cache-Aside, Locust CSV)
+
+### Locust Stats
+
+**Total RPS:** 983.1 | **Failures:** 0 (0.00%)
+
+| Method | Endpoint | Requests | Failures | RPS | Avg (ms) | p95 (ms) | p99 (ms) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| POST | `/purchases` | 42887 | 0 | 818.7 | 179.4 | 250 | 280 |
+| GET | `/purchases/ranking` | 8613 | 0 | 164.4 | 139.4 | 190 | 210 |
+| - | `Aggregated` | 51500 | 0 | 983.1 | 172.7 | 250 | 270 |

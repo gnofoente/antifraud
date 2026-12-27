@@ -16,6 +16,7 @@ import (
 	"github.com/gnofoente/antifraud/internal/events"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
@@ -51,9 +52,20 @@ func main() {
 	}
 	defer client.Close()
 
+	rdb := redis.NewClient(&redis.Options{
+		Addr:     envOrDefault("REDIS_ADDR", "redis:6379"),
+		Password: envOrDefault("REDIS_PASSWORD", ""),
+		DB:       0,
+		Protocol: 2,
+	})
+	defer rdb.Close()
+
+	status := rdb.Ping(ctx)
+	log.Println("redis: ", status.String())
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /purchases", handleCreatePurchase(client))
-	mux.HandleFunc("GET /purchases/ranking", handlePurchaseRanking(pool))
+	mux.HandleFunc("GET /purchases/ranking", handlePurchaseRanking(pool, rdb))
 
 	port := envOrDefault("PORT", "8080")
 	srv := &http.Server{
@@ -114,8 +126,22 @@ func handleCreatePurchase(client *kgo.Client) http.HandlerFunc {
 	}
 }
 
-func handlePurchaseRanking(pool *pgxpool.Pool) http.HandlerFunc {
+func handlePurchaseRanking(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		val, err := rdb.Get(r.Context(), "purchases:ranking:1h").Result()
+
+		if err == nil {
+			w.Header().Set("Content-Type", "application/json")
+			if _, err := w.Write([]byte(val)); err != nil {
+				fmt.Fprintf(os.Stderr, "error writing to response: %v\n", err)
+			}
+			return
+		}
+
+		if err != nil && !errors.Is(err, redis.Nil) {
+			fmt.Fprintf(os.Stderr, "error finding in cache: %v\n", err)
+		}
+
 		rows, err := pool.Query(
 			r.Context(),
 			`SELECT customer_id, COUNT(*) AS purchase_count
@@ -148,9 +174,20 @@ func handlePurchaseRanking(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 
+		rankingJsonBytes, err := json.Marshal(ranking)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "encode payload: %v\n", err)
+			http.Error(w, "failed to encode JSON", http.StatusInternalServerError)
+			return
+		}
+
+		if err := rdb.Set(r.Context(), "purchases:ranking:1h", rankingJsonBytes, 30*time.Second).Err(); err != nil {
+			fmt.Fprintf(os.Stderr, "set cache: %v\n", err)
+		}
+
 		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(ranking); err != nil {
-			fmt.Fprintf(os.Stderr, "encode ranking response: %v\n", err)
+		if _, err := w.Write(rankingJsonBytes); err != nil {
+			fmt.Fprintf(os.Stderr, "write: %v\n", err)
 		}
 	}
 }
