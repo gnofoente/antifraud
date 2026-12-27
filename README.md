@@ -14,10 +14,14 @@ Containerized distributed system simulation built with minimal CPU, memory, and 
   - **Host access**: `localhost:5433`
   - **Config & persistence**: `postgres/postgres.env`, persisted in `./data/postgres` (`0.50` CPU, `128 MiB` RAM limit)
 - **`postgres-migrate` (`antifraud-postgres-migrate`)**: One-shot `migrate/migrate:latest` container applying `migrations/*.sql`.
+- **`redis`**: Redis (`redis:alpine`) with AOF persistence (`--appendonly yes`).
+  - **Container-to-container**: `redis:6379` (on `antifraud-net`)
+  - **Host access**: `localhost:6379`
+  - **Persistence**: `./data/redis` (`0.25` CPU, `64 MiB` RAM limit)
 - **`worker`**: Go consumer (`cmd/worker/`) reading `antifraud.events` in the `antifraud-worker` consumer group and persisting idempotently to Postgres (`0.25` CPU, `64 MiB` RAM limit).
 - **`server`**: Go HTTP server (`cmd/server/`) on `localhost:8080` (`0.25` CPU, `64 MiB` RAM limit):
   - `POST /purchases` — validates `PurchaseEvent` and publishes to `antifraud.events` (`202 Accepted`)
-  - `GET /purchases/ranking` — returns top 100 `customer_id`s by purchase count in the last hour
+  - `GET /purchases/ranking` — returns top 100 `customer_id`s by purchase count in the last hour (30s Redis cache-aside on `purchases:ranking:1h`)
 
 ## Event Contract
 
