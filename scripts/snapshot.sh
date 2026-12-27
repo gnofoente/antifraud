@@ -33,20 +33,15 @@ for row in data.get("stats", []):
     fails = row.get("num_failures", 0)
     rps = row.get("current_rps", 0.0)
     avg = row.get("avg_response_time", 0.0)
-    p95 = row.get("ninety_fifth_response_time", 0)
-    p99 = row.get("ninety_ninth_response_time", 0)
+    p95 = row.get("response_time_percentile_0.95")
+    p99 = row.get("response_time_percentile_0.99")
+    p95 = "-" if p95 is None else p95
+    p99 = "-" if p99 is None else p99
     print(f"| {method} | `{name}` | {reqs} | {fails} | {rps:.1f} | {avg:.1f} | {p95} | {p99} |")
 '
   else
     echo "_Locust not reachable at $locust_url._"
   fi
-
-  echo ""
-  echo "### Docker Stats"
-  echo ""
-  echo "| Container | CPU % | Mem Usage / Limit | Mem % | Net I/O | Block I/O | PIDS |"
-  echo "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |"
-  docker stats --no-stream --format '| `{{.Name}}` | {{.CPUPerc}} | {{.MemUsage}} | {{.MemPerc}} | {{.NetIO}} | {{.BlockIO}} | {{.PIDs}} |'
 } >> "$out_file"
 
 echo "Saved snapshot to $out_file"

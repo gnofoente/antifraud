@@ -11,7 +11,7 @@ MERCHANTS = [str(uuid.uuid4()) for _ in range(50)]
 class PurchaseUser(HttpUser):
     wait_time = constant_pacing(1)
 
-    @task(5)
+    @task(1)
     def create_purchase(self):
         self.client.post(
             "/purchases",

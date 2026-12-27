@@ -1,4 +1,4 @@
-# Docker Stats Snapshots
+# Locust Snapshots
 
 ## 2026-12-22 09:31 — Phase 0 (No Timestamp Index, Locust CSV)
 
@@ -71,3 +71,27 @@
 | POST | `/purchases` | 42887 | 0 | 818.7 | 179.4 | 250 | 280 |
 | GET | `/purchases/ranking` | 8613 | 0 | 164.4 | 139.4 | 190 | 210 |
 | - | `Aggregated` | 51500 | 0 | 983.1 | 172.7 | 250 | 270 |
+
+## 2026-12-27 16:25 — Phase 3a — Singleflight (1500 RPS)
+
+### Locust Stats
+
+**Users:** 0 | **Total RPS:** 1425.3 | **Fail Ratio:** 0.00%
+
+| Method | Endpoint | Requests | Failures | RPS | Avg (ms) | p95 (ms) | p99 (ms) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| POST | `/purchases` | 96592 | 0 | 748.8 | 167.4 | 250 | 310 |
+| GET | `/purchases/ranking` | 96501 | 0 | 751.2 | 155.9 | 250 | 290 |
+| - | `Aggregated` | 193093 | 0 | 1500.0 | 161.6 | 250 | 300 |
+
+## 2026-12-27 16:34 — Phase 3a — Singleflight, 0.50 vCPU (1500 RPS)
+
+### Locust Stats
+
+**Users:** 0 | **Total RPS:** 1399.1 | **Fail Ratio:** 0.00%
+
+| Method | Endpoint | Requests | Failures | RPS | Avg (ms) | p95 (ms) | p99 (ms) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| POST | `/purchases` | 67539 | 0 | 766.3 | 128.2 | 210 | 250 |
+| GET | `/purchases/ranking` | 67386 | 0 | 770.6 | 100.5 | 170 | 200 |
+| - | `Aggregated` | 134925 | 0 | 1536.9 | 114.4 | 190 | 240 |

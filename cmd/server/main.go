@@ -2,10 +2,8 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"os"
@@ -13,17 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gnofoente/antifraud/internal/events"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
-
-type rankingEntry struct {
-	CustomerID    uuid.UUID `json:"customer_id"`
-	PurchaseCount int64     `json:"purchase_count"`
-}
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -87,108 +78,6 @@ func main() {
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		fmt.Fprintf(os.Stderr, "listen: %v\n", err)
 		os.Exit(1)
-	}
-}
-
-func handleCreatePurchase(client *kgo.Client) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w, "invalid request body", http.StatusBadRequest)
-			return
-		}
-
-		ev, err := events.DecodePurchaseEvent(body)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-
-		payload, err := json.Marshal(ev)
-		if err != nil {
-			http.Error(w, "failed to encode event", http.StatusInternalServerError)
-			return
-		}
-
-		record := &kgo.Record{
-			Topic: events.TopicAntifraudEvents,
-			Key:   []byte(ev.CustomerID.String()),
-			Value: payload,
-		}
-		if err := client.ProduceSync(r.Context(), record).FirstErr(); err != nil {
-			fmt.Fprintf(os.Stderr, "produce purchase %s: %v\n", ev.PurchaseID, err)
-			http.Error(w, "failed to publish event", http.StatusBadGateway)
-			return
-		}
-
-		w.WriteHeader(http.StatusAccepted)
-	}
-}
-
-func handlePurchaseRanking(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		val, err := rdb.Get(r.Context(), "purchases:ranking:1h").Result()
-
-		if err == nil {
-			w.Header().Set("Content-Type", "application/json")
-			if _, err := w.Write([]byte(val)); err != nil {
-				fmt.Fprintf(os.Stderr, "error writing to response: %v\n", err)
-			}
-			return
-		}
-
-		if err != nil && !errors.Is(err, redis.Nil) {
-			fmt.Fprintf(os.Stderr, "error finding in cache: %v\n", err)
-		}
-
-		rows, err := pool.Query(
-			r.Context(),
-			`SELECT customer_id, COUNT(*) AS purchase_count
-			 FROM purchases
-			 WHERE timestamp >= NOW() - INTERVAL '1 hour'
-			 GROUP BY customer_id
-			 ORDER BY purchase_count DESC
-			 LIMIT 100`,
-		)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "query purchase ranking: %v\n", err)
-			http.Error(w, "failed to query ranking", http.StatusInternalServerError)
-			return
-		}
-		defer rows.Close()
-
-		ranking := make([]rankingEntry, 0)
-		for rows.Next() {
-			var entry rankingEntry
-			if err := rows.Scan(&entry.CustomerID, &entry.PurchaseCount); err != nil {
-				fmt.Fprintf(os.Stderr, "scan ranking row: %v\n", err)
-				http.Error(w, "failed to read ranking", http.StatusInternalServerError)
-				return
-			}
-			ranking = append(ranking, entry)
-		}
-		if err := rows.Err(); err != nil {
-			fmt.Fprintf(os.Stderr, "iterate ranking rows: %v\n", err)
-			http.Error(w, "failed to read ranking", http.StatusInternalServerError)
-			return
-		}
-
-		rankingJsonBytes, err := json.Marshal(ranking)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "encode payload: %v\n", err)
-			http.Error(w, "failed to encode JSON", http.StatusInternalServerError)
-			return
-		}
-
-		if err := rdb.Set(r.Context(), "purchases:ranking:1h", rankingJsonBytes, 30*time.Second).Err(); err != nil {
-			fmt.Fprintf(os.Stderr, "set cache: %v\n", err)
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		if _, err := w.Write(rankingJsonBytes); err != nil {
-			fmt.Fprintf(os.Stderr, "write: %v\n", err)
-		}
 	}
 }
 
