@@ -109,3 +109,48 @@ Stops all containers while keeping persisted Kafka and Postgres data in `./data/
 ```bash
 docker compose down
 ```
+
+## Database Migrations
+
+Install `migrate` locally (once) if you prefer running it outside Docker:
+
+```bash
+brew install golang-migrate
+```
+
+1. **Create a new sequential migration** (generates `.up.sql` and `.down.sql` in `migrations/`):
+
+   ```bash
+   # Local CLI
+   migrate create -ext sql -dir migrations -seq <migration_name>
+
+   # Or via Docker
+   docker run --rm -v "$(pwd)/migrations:/migrations" migrate/migrate:latest \
+     create -ext sql -dir /migrations -seq <migration_name>
+   ```
+
+2. **Apply pending migrations**:
+
+   ```bash
+   # Local CLI (against host port 5433)
+   migrate -path migrations -database "postgres://antifraud:antifraud@localhost:5433/antifraud?sslmode=disable" up
+
+   # Or via Compose
+   docker compose up -d postgres-migrate
+   docker compose logs postgres-migrate
+   ```
+
+3. **Roll back the last migration** (`down 1`):
+
+   ```bash
+   # Local CLI
+   migrate -path migrations -database "postgres://antifraud:antifraud@localhost:5433/antifraud?sslmode=disable" down 1
+
+   # Or via Docker
+   docker run --rm --network antifraud-net \
+     -v "$(pwd)/migrations:/migrations:ro" \
+     migrate/migrate:latest \
+     -path=/migrations \
+     -database="postgres://antifraud:antifraud@postgres:5432/antifraud?sslmode=disable" \
+     down 1
+   ```
